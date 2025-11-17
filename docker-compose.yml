@@ -8,5 +8,24 @@ services:
       - /var/lib/marzban:/var/lib/marzban
       - /opt/marzban/rusgeoip.dat:/usr/local/share/xray/rusgeoip.dat
       - /opt/marzban/rusgeosite.dat:/usr/local/share/xray/rusgeosite.dat
-      - /var/log/xray/access.log:/var/log/xray/access.log
-      - /var/log/xray/error.log:/var/log/xray/error.log
+  ntopng:
+    image: ntop/ntopng:latest
+    container_name: ntopng
+    restart: unless-stopped
+    network_mode: host           
+    user: root
+    cap_add:
+      - NET_RAW
+      - NET_ADMIN      
+    volumes:
+      - ntopng_data:/var/lib/ntopng
+    command:
+      [
+        "--interface", "ens33",                                      
+        "--http-port", "3000",                                        
+        "--community",                                                 
+        "--disable-login=yes"                                          
+      ]
+
+volumes:
+  ntopng_data:
