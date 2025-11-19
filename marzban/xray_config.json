@@ -71,8 +71,8 @@
           "certificates": [
             {
               "ocspStapling": 3600,
-              "certificateFile": "/var/lib/marzban/certs/beautiful.strangecats.ru.cer",
-              "keyFile": "/var/lib/marzban/certs/beautiful.strangecats.ru.cer.key"
+              "certificateFile": "/var/lib/marzban/certs/<subdomain1>.<domain>.cer",
+              "keyFile": "/var/lib/marzban/certs/<subdomain1>.<domain>.cer.key"
             }
           ],
           "minVersion": "1.2",
@@ -125,8 +125,8 @@
           "certificates": [
             {
               "ocspStapling": 3600,
-              "certificateFile": "/var/lib/marzban/certs/beautiful.strangecats.ru.cer",
-              "keyFile": "/var/lib/marzban/certs/beautiful.strangecats.ru.cer.key"
+              "certificateFile": "/var/lib/marzban/certs/<subdomain1>.<domain>.cer",
+              "keyFile": "/var/lib/marzban/certs/<subdomain1>.<domain>.cer.key"
             }
           ],
           "minVersion": "1.2",
@@ -158,8 +158,8 @@
           "certificates": [
             {
               "ocspStapling": 3600,
-              "certificateFile": "/var/lib/marzban/certs/beautiful.strangecats.ru.cer",
-              "keyFile": "/var/lib/marzban/certs/beautiful.strangecats.ru.cer.key"
+              "certificateFile": "/var/lib/marzban/certs/<subdomain1>.<domain>.cer",
+              "keyFile": "/var/lib/marzban/certs/<subdomain1>.<domain>.cer.key"
             }
           ],
           "minVersion": "1.2",
