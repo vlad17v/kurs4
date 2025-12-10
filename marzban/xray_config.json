@@ -17,11 +17,6 @@
         "type": "field"
       },
       {
-        "protocol": ["bittorrent"],
-        "outboundTag": "BLOCK",
-        "type": "field"
-      },
-      {
         "domain": ["ext:rusgeosite.dat:ru-blocked"],
         "outboundTag": "BLOCK",
         "type": "field"

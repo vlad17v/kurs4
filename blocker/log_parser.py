@@ -1,0 +1,96 @@
+import json
+import re
+from typing import Dict
+from typing import List
+from typing import Optional
+
+
+LOG_PATTERN = re.compile(
+        r'(?P<date>\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2})\s+'
+        r'from\s+(?P<src_ip>\S+):(?P<src_port>\d+)\s+'
+        r'accepted\s+(?P<protocol>\S+):'
+        r'(?P<dest_ip>\S+):(?P<dest_port>\d+)\s+'
+        r'\[.*?\]\s+email:\s+(?P<email>.+)'
+    )
+
+
+class NDPILogParser:
+
+    @staticmethod
+    def parse_line(line: str) -> Optional[Dict]:
+        try:
+            data = json.loads(line.strip())
+            if not isinstance(data, dict):
+                return None
+
+            ndpi_info = data.get('ndpi', {})
+            if ndpi_info.get('proto') != 'BitTorrent':
+                return None
+
+            return {
+                'flow_id': data.get('flow_id'),
+                'src_ip': data.get('src_ip'),
+                'dest_ip': data.get('dest_ip'),
+                'src_port': data.get('src_port'),
+                'dst_port': data.get('dst_port')
+            }
+        except json.JSONDecodeError:
+            return None
+
+    @classmethod
+    def read_new_entries(cls, file_path: str, start_position: int) -> tuple[List[Dict], int]:
+        entries = []
+        new_position = start_position
+
+        try:
+            with open(file_path, 'r') as f:
+                f.seek(start_position)
+
+                for line in f:
+                    entry = cls.parse_line(line)
+                    if entry:
+                        entries.append(entry)
+
+                new_position = f.tell()
+        except FileNotFoundError:
+            pass
+
+        return entries, new_position
+
+
+class MarzbanLogParser:
+
+    @classmethod
+    def parse_line(cls, line: str) -> Optional[Dict]:
+        match = LOG_PATTERN.match(line.strip())
+        if not match:
+            return None
+
+        return {
+            'src_ip': match.group('src_ip'),
+            'src_port': int(match.group('src_port')),
+            'dest_ip': match.group('dest_ip'),
+            'dest_port': int(match.group('dest_port')),
+            'email': match.group('email').strip()
+        }
+
+    @classmethod
+    def read_new_entries(cls, file_path: str, start_position: int) -> tuple[List[Dict], int]:
+        entries = []
+        new_position = start_position
+
+        try:
+            with open(file_path, 'r') as f:
+                f.seek(start_position)
+
+                for line in f:
+                    entry = cls.parse_line(line)
+                    if entry:
+                        entries.append(entry)
+
+                new_position = f.tell()
+        except FileNotFoundError:
+            pass
+
+        return entries, new_position
+
