@@ -94,7 +94,7 @@ sudo ufw status
 
 ## Создание SSL сертификатов
 
-Для корректной работы панели управления VPN-сертификатами и программного средства выявления протоколов внутри VPN нужно обязательно получить домен (domain) и в нем привязать к поддомену (subdomain) сетевой адрес сервера.
+Для корректной работы панели управления VPN-сертификатами обязательно получить домен (domain) и в нем привязать к поддомену (subdomain) сетевой адрес сервера.
 
 Далее настройка при наличии домена и поддомена.
 
@@ -122,23 +122,9 @@ sudo ~/.acme.sh/acme.sh --register-account -m <email>
 sudo ~/.acme.sh/acme.sh --set-default-ca --force --server letsencrypt --issue --standalone -d <subdomain1>.<domain> --key-file /home/<username>/vpn/marzban/certs/<subdomain1>.<domain>.cer.key --fullchain-file /home/<username>/vpn/marzban/certs/<subdomain1>.<domain>.cer
 ```
 
-### Создание директории для сертификата программного средства выявления протоколов внутри VPN
-
-```bash
-sudo mkdir -p /home/<username>/vpn/ntopng/certs
-```
-
-### Создание сертификата
-
-```bash
-sudo ~/.acme.sh/acme.sh --register-account -m <email>
-sudo ~/.acme.sh/acme.sh --set-default-ca --force --server letsencrypt --issue --standalone -d <subdomain2>.<domain> --key-file /home/<username>/vpn/ntopng/certs/<subdomain2>.<domain>.cer.key --fullchain-file /home/<username>/vpn/ntopng/certs/<subdomain2>.<domain>.cer
-cat /home/<username>/vpn/ntopng/certs/<subdomain2>.<domain>.cer.key /home/<username>/vpn/ntopng/certs/<subdomain2>.<domain>.cer > /home/<username>/vpn/ntopng/certs/ntopng-cert.pem
-```
-
 ## Настройка панели управления VPN-сертификатами
 
-### Создание файлов и директорий
+### Создание файлов и директории
 
 ```bash
 cd
@@ -192,46 +178,47 @@ sudo ufw allow 407/tcp
 sudo ufw status
 ```
 
-## Настройка программного средства выявления протоколов внутри VPN
+## Конфигурация выявления заданного протокола внутри VPN с доступом к сертификату
 
-### Создание файлов и директорий
+### Создание директории
 
 ```bash
 cd
 cd vpn
-mkdir ntopng/log
-mkdir ntopng/data
+mkdir ndpi_logs
 ```
 
-### Копирование конфигурационных файлов
+## Конфигурация программных модулей
+
+### Изменение файлов
+
+В .env файле указать поддомен, данные о пользователе с правами администратора панели управления (имя пользователя и пароль).
 
 ```bash
-/home/<username>/vpn/ntopng/ntopng.conf
+NDPI_LOG_DIR=/ndpi_logs
+NDPI_LOG_PATTERN=ndpi_{date}.json
+MARZBAN_LOG_PATH=/marzban_logs/access.log
+MARZBAN_API_URL=https://<domain>/api
+MARZBAN_ADMIN_USERNAME=<admin_username>
+MARZBAN_ADMIN_PASSWORD=<admin_password>
+CHECK_INTERVAL=10
+STATE_FILE=state.json
+BLOCKED_USERS_FILE=/data/blocked_users.txt
+
 ```
 
-### Изменение конфигурационных файлов
-
-В ntopng.conf файле указать интерфейс, сетевой адрес сервера.
-
-```
---community
---interface=<interface>
---http-port=0
---https-port=<ip_address>:3001
---http-prefix=/panel
---disable-login=0
---disable-autologout
---max-num-flows=131072
---max-num-hosts=65536
---dns-mode=1
---redis=127.0.0.1:6379
-```
-
-### Изменение правил межсетевого экрана
+В скрипте запуска (start.sh) программных модулей указать поддомен.
 
 ```bash
-sudo ufw allow 3001/tcp
-sudo ufw status
+MARZBAN_API_URL="https://<domain>"
+```
+
+### Создание директории
+
+```bash
+cd
+cd vpn
+mkdir blocker_data
 ```
 
 ## Установка Docker
@@ -261,22 +248,20 @@ sudo systemctl start docker
 
 # Запуск программного средства
 
-## Создание директории для redis
-
-```bash
-cd
-cd vpn
-mkdir -p redis/data
-```
-
-## Запуск
-
-### Копирование конфигурационных файлов
+## Копирование конфигурационных файлов
 
 ```bash
 /home/<username>/vpn/docker-compose.yml
 ```
 
+## Запуск
+
 ```bash
 sudo docker-compose up -d
+```
+
+## Создание пользователя с правами администратора
+
+```bash
+sudo docker exec marzban_panel marzban cli admin create –sudo
 ```
