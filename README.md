@@ -98,6 +98,13 @@ sudo ufw status
 
 Далее настройка при наличии домена и поддомена.
 
+### Разрешение создания HTTP-сервера
+
+```bash
+sudo ufw allow http
+sudo ufw status
+```
+
 ### Установка утилит
 
 ```bash
@@ -147,11 +154,15 @@ touch marzban/log/access.log marzban/log/error.log
 В .env файле указать хост, порт, расположение сертификата и ключа, поддомен.
 
 ```
-UVICORN_HOST = "0.0.0.0"
-UVICORN_PORT = 443
-UVICORN_SSL_CERTFILE = "/var/lib/marzban/certs/<subdomain1>.<domain>.cer"
-UVICORN_SSL_KEYFILE = "/var/lib/marzban/certs/<subdomain1>.<domain>.cer.key"
-XRAY_SUBSCRIPTION_URL_PREFIX = "https://<subdomain1>.<domain>"
+UVICORN_HOST="0.0.0.0"
+UVICORN_PORT=443
+UVICORN_SSL_CERTFILE="/var/lib/marzban/certs/<domain>.cer"
+UVICORN_SSL_KEYFILE="/var/lib/marzban/certs/<domain>.cer.key"
+XRAY_JSON="/var/lib/marzban/xray_config.json"
+XRAY_SUBSCRIPTION_URL_PREFIX="https://<domain>"
+XRAY_ASSETS_PATH="/usr/local/share/xray"
+SQLALCHEMY_DATABASE_URL="sqlite:////var/lib/marzban/db.sqlite3"
+HOME_PAGE_TEMPLATE="custom/index.html"
 ```
 
 В xray_config.json файле указать везде расположение сертификата и ключа.
@@ -170,11 +181,8 @@ sudo ufw allow 443/tcp
 sudo ufw allow 400/tcp
 sudo ufw allow 401/tcp
 sudo ufw allow 402/tcp
-sudo ufw allow 403/tcp
-sudo ufw allow 404/tcp
-sudo ufw allow 405/tcp
-sudo ufw allow 406/tcp
-sudo ufw allow 407/tcp
+sudo ufw allow 8001/tcp
+sudo ufw allow 8002/tcp
 sudo ufw status
 ```
 
@@ -204,7 +212,6 @@ MARZBAN_ADMIN_PASSWORD=<admin_password>
 CHECK_INTERVAL=10
 STATE_FILE=state.json
 BLOCKED_USERS_FILE=/data/blocked_users.txt
-
 ```
 
 В скрипте запуска (start.sh) программных модулей указать поддомен.
@@ -219,6 +226,14 @@ MARZBAN_API_URL="https://<domain>"
 cd
 cd vpn
 mkdir blocker_data
+```
+
+## Конфигурация веб-сервера
+
+```bash
+cd
+cd vpn
+mkdir nginx/log
 ```
 
 ## Установка Docker
@@ -263,5 +278,5 @@ sudo docker-compose up -d
 ## Создание пользователя с правами администратора
 
 ```bash
-sudo docker exec marzban_panel marzban cli admin create –sudo
+sudo docker exec marzban_panel marzban-cli.py admin create
 ```

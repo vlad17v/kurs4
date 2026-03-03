@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Котики — галерея</title>
+  <meta name="description" content="Лаконичная галерея котиков — карточки, фильтр, просмотр в модальном окне">
+  <style>
+    :root{
+      --bg:#0f1724;
+      --card:#0b1220;
+      --accent:#ffb86b;
+      --muted:#9aa4b2;
+      --glass: rgba(255,255,255,0.04);
+      --radius:14px;
+      --maxw:1100px;
+      color-scheme: dark;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{margin:0;background:linear-gradient(180deg,#071021 0%,var(--bg) 100%);font-family:Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;color:#e6eef6;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
+    .wrap{max-width:var(--maxw);margin:32px auto;padding:28px;border-radius:18px;background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));box-shadow:0 6px 30px rgba(2,6,23,0.6);}
+    header{display:flex;gap:20px;align-items:center;justify-content:space-between}
+    .brand{display:flex;gap:14px;align-items:center}
+    .logo{width:56px;height:56px;border-radius:12px;display:grid;place-items:center;background:conic-gradient(from 180deg at 50% 50%, #ffd8a8, #ffb86b 40%, #ff8fa3 70%);box-shadow:0 6px 18px rgba(0,0,0,0.45)}
+    .logo svg{width:34px;height:34px;filter:drop-shadow(0 1px 6px rgba(0,0,0,0.5))}
+    h1{font-size:20px;margin:0}
+    p.lead{margin:0;color:var(--muted);font-size:13px}
+    .controls{display:flex;gap:12px;align-items:center}
+    .search{background:var(--glass);border:1px solid rgba(255,255,255,0.03);padding:10px 12px;border-radius:12px;min-width:220px;display:flex;gap:8px;align-items:center}
+    .search input{background:transparent;border:0;outline:none;color:inherit;font-size:14px}
+    .filters{display:flex;gap:8px}
+    .chip{padding:8px 12px;border-radius:999px;background:transparent;border:1px solid rgba(255,255,255,0.03);cursor:pointer;font-size:13px}
+    .chip.active{background:linear-gradient(90deg,#1f2a38,#17212a);border:1px solid rgba(255,255,255,0.06);box-shadow:0 6px 18px rgba(2,6,23,0.5);}
+    main{margin-top:22px}
+    .grid{display:grid;grid-template-columns:repeat( auto-fit, minmax(220px,1fr) );gap:18px}
+    .card{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));padding:14px;border-radius:14px;border:1px solid rgba(255,255,255,0.02);display:flex;flex-direction:column;gap:12px;align-items:stretch;transition:transform .18s ease, box-shadow .18s ease}
+    .card:hover{transform:translateY(-6px);box-shadow:0 18px 40px rgba(2,6,23,0.6)}
+    .thumb{height:160px;border-radius:12px;overflow:hidden;background:linear-gradient(135deg,#0f1724,#14202a);display:grid;place-items:center}
+    .meta{display:flex;align-items:center;justify-content:space-between;gap:10px}
+    .name{font-weight:600}
+    .sub{font-size:13px;color:var(--muted)}
+    .btn{padding:8px 12px;border-radius:10px;border:0;background:linear-gradient(90deg,var(--accent),#ff8fa3);color:#071021;font-weight:600;cursor:pointer}
+    .footer{margin-top:20px;display:flex;align-items:center;justify-content:space-between;color:var(--muted);font-size:13px}
+    .empty{padding:40px;border-radius:12px;background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));text-align:center;color:var(--muted)}
+    .modal{position:fixed;inset:0;display:none;align-items:center;justify-content:center;padding:32px;z-index:90}
+    .modal.open{display:flex}
+    .modal .card{max-width:900px;width:100%;display:grid;grid-template-columns:1fr 340px;gap:20px;padding:22px}
+    .big{height:420px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(180deg,#0b1220,#071022);overflow:hidden}
+    .big svg{width:90%;height:auto}
+    @media (max-width:880px){.modal .card{grid-template-columns:1fr} .big{height:320px}}
+    .close{position:absolute;right:28px;top:28px;padding:10px;border-radius:10px;border:0;background:transparent;color:var(--muted);cursor:pointer}
+    .sr-only{position:absolute!important;height:1px;width:1px;overflow:hidden;clip:rect(1px,1px,1px,1px);white-space:nowrap}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <div class="logo" aria-hidden>
+          <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden>
+            <path d="M32 6c6 0 11 5 11 11v6c0 6-5 11-11 11s-11-5-11-11V17c0-6 5-11 11-11z" fill="#fff" opacity="0.92"/>
+            <path d="M13 46c0-11 9-20 19-20s19 9 19 20v6H13v-6z" fill="#fff" opacity="0.06"/>
+          </svg>
+        </div>
+        <div>
+          <h1>Котики</h1>
+          <p class="lead">Мини-галерея милых котов. Никаких зависимостей — только HTML/CSS/JS.</p>
+        </div>
+      </div>
+      <div class="controls">
+        <label class="search" role="search">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden><path d="M21 21l-4.35-4.35" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="11" cy="11" r="6" stroke="currentColor" stroke-width="1.4"/></svg>
+          <input id="q" placeholder="Поиск по имени или окрасу" autocomplete="off">
+        </label>
+        <div class="filters" role="tablist" aria-label="Фильтры">
+          <button class="chip active" data-filter="all">все</button>
+          <button class="chip" data-filter="tabby">tabby</button>
+          <button class="chip" data-filter="black">чёрные</button>
+          <button class="chip" data-filter="white">белые</button>
+          <button class="chip" data-filter="playful">игривые</button>
+        </div>
+      </div>
+    </header>
+    <main>
+      <section id="gallery" class="grid" aria-live="polite"></section>
+      <div id="empty" class="empty" hidden>Ничего не найдено. Попробуй убрать фильтры или сбросить поиск.</div>
+      <div class="footer">
+        <div>Показано <span id="count">0</span> котиков</div>
+        <div>Сделано с любовью <span aria-hidden>♥</span></div>
+      </div>
+    </main>
+  </div>
+
+  <div class="modal" id="modal" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="card">
+      <div class="big" id="big"></div>
+      <div style="display:flex;flex-direction:column;gap:12px;justify-content:center">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div>
+            <div class="name" id="mname">Имя</div>
+            <div class="sub" id="msub">окрас • возраст</div>
+          </div>
+          <button class="btn" id="adopt">Усыновить</button>
+        </div>
+        <div style="color:var(--muted);font-size:14px" id="mdesc">Описание</div>
+        <div style="display:flex;gap:8px;margin-top:8px">
+          <button class="chip" id="share">Поделиться</button>
+          <a class="chip" id="visit" href="#">Подробнее</a>
+        </div>
+      </div>
+      <button class="close" id="closeModal" aria-label="Закрыть">✕</button>
+    </div>
+  </div>
+
+  <script>
+    const cats = [
+      {name:'Мурзик',tag:'tabby',age:'2 года',desc:'Любит окна и солнечные пятна.'},
+      {name:'Снежок',tag:'white',age:'1 год',desc:'Пушистый исследователь шкафа.'},
+      {name:'Бакс',tag:'black',age:'4 года',desc:'Спокойный и величественный.'},
+      {name:'Пикси',tag:'playful',age:'8 мес',desc:'Непоседа, любит верёвочки.'},
+      {name:'Рыжик',tag:'tabby',age:'3 года',desc:'Любит поесть и мурлыкать.'},
+      {name:'Луна',tag:'white',age:'2 года',desc:'Смотрит в окно по вечерам.'},
+      {name:'Нуар',tag:'black',age:'5 лет',desc:'Ночной охотник за игрушечными мышками.'},
+      {name:'Тотоша',tag:'playful',age:'1 год',desc:'Ловит солнечные лучи и бабочек.'}
+    ];
+
+    const gallery = document.getElementById('gallery');
+    const q = document.getElementById('q');
+    const chips = Array.from(document.querySelectorAll('.chip'));
+    const empty = document.getElementById('empty');
+    const count = document.getElementById('count');
+    const modal = document.getElementById('modal');
+    const big = document.getElementById('big');
+    const mname = document.getElementById('mname');
+    const msub = document.getElementById('msub');
+    const mdesc = document.getElementById('mdesc');
+    const closeModal = document.getElementById('closeModal');
+
+    function svgCat(seed, size=260){
+      const r = [...String(seed).split('').map(s=>s.charCodeAt(0))].reduce((a,b)=>a+b,0)%360;
+      return ` <svg viewBox="0 0 220 220" width="${size}" height="${size}" xmlns="http://www.w3.org/2000/svg" role="img" aria-hidden>
+        <defs>
+          <linearGradient id="g${r}" x1="0" x2="1"><stop offset="0" stop-color="hsl(${r} 80% 70%)"/><stop offset="1" stop-color="hsl(${(r+40)%360} 80% 60%)"/></linearGradient>
+        </defs>
+        <rect width="100%" height="100%" rx="18" fill="url(#g${r})" opacity="0.12"/>
+        <g transform="translate(30,30)">
+          <ellipse cx="80" cy="120" rx="70" ry="50" fill="#071022" opacity="0.18"/>
+          <path d="M20 70c10-30 50-42 80-28s44 50 28 72c-16 22-68 18-96-6-8-7-12-26-12-38z" fill="#fff" opacity="0.06"/>
+          <g transform="translate(40,8)">
+            <path d="M10 30c6-8 18-12 32-12s26 6 32 12c2 2 2 6 0 8-8 6-20 6-32 6s-24 0-32-6c-2-2-2-6 0-8z" fill="#fff" opacity="0.12"/>
+            <circle cx="36" cy="36" r="28" fill="url(#g${r})"/>
+            <circle cx="26" cy="30" r="6" fill="#071022"/>
+            <circle cx="46" cy="30" r="6" fill="#071022"/>
+            <path d="M30 46c6 6 16 6 22 0" stroke="#071022" stroke-width="2" stroke-linecap="round" fill="none" opacity="0.9"/>
+          </g>
+        </g>
+      </svg>`;
+    }
+
+    function render(list){
+      gallery.innerHTML='';
+      list.forEach((c, i)=>{
+        const el = document.createElement('article');
+        el.className='card';
+        el.innerHTML = `
+          <div class="thumb">${svgCat(c.name+i,200)}</div>
+          <div class="meta">
+            <div>
+              <div class="name">${c.name}</div>
+              <div class="sub">${c.tag} • ${c.age}</div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:8px;align-items:flex-end">
+              <button class="btn" data-i="${i}">Посмотреть</button>
+              <div class="sub" style="font-size:12px;color:var(--muted)">ID ${1000+i}</div>
+            </div>
+          </div>
+        `;
+        gallery.appendChild(el);
+      });
+      count.textContent = list.length;
+      empty.hidden = list.length>0;
+    }
+
+    function applyFilter(){
+      const term = q.value.trim().toLowerCase();
+      const active = document.querySelector('.chip.active')?.dataset.filter || 'all';
+      let list = cats.filter(c=>{
+        if(active!=='all' && c.tag!==active) return false;
+        if(!term) return true;
+        return c.name.toLowerCase().includes(term) || c.tag.toLowerCase().includes(term) || c.desc.toLowerCase().includes(term);
+      });
+      render(list);
+    }
+
+    document.addEventListener('click', e=>{
+      const btn = e.target.closest('.btn');
+      if(btn && btn.dataset.i!=null){
+        const i = +btn.dataset.i;
+        const c = cats[i];
+        big.innerHTML = svgCat(c.name+Date.now(),400);
+        mname.textContent = c.name;
+        msub.textContent = `${c.tag} • ${c.age}`;
+        mdesc.textContent = c.desc;
+        modal.classList.add('open');
+        modal.setAttribute('aria-hidden','false');
+      }
+      const chip = e.target.closest('.chip');
+      if(chip && chip.dataset.filter){
+        chips.forEach(ch=>ch.classList.remove('active'));
+        chip.classList.add('active');
+        applyFilter();
+      }
+    });
+
+    closeModal.addEventListener('click', ()=>{modal.classList.remove('open');modal.setAttribute('aria-hidden','true')});
+    modal.addEventListener('click', e=>{ if(e.target===modal) {modal.classList.remove('open');modal.setAttribute('aria-hidden','true')} });
+    document.addEventListener('keydown', e=>{ if(e.key==='Escape'){ modal.classList.remove('open'); modal.setAttribute('aria-hidden','true') } });
+
+    q.addEventListener('input', ()=>applyFilter());
+
+    render(cats);
+  </script>
+</body>
+</html>
