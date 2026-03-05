@@ -1,8 +1,8 @@
-from bittorrent_blocker import BittorrentBlocker
+from blocker import Blocker
 
 
 def main():
-    blocker = BittorrentBlocker()
+    blocker = Blocker()
 
     try:
         blocker.process()

@@ -17,14 +17,16 @@ LOG_PATTERN = re.compile(
 class NDPILogParser:
 
     @staticmethod
-    def parse_line(line: str) -> Optional[Dict]:
+    def parse_line(detection_target: dict, line: str) -> Optional[Dict]:
         try:
             data = json.loads(line.strip())
             if not isinstance(data, dict):
                 return None
 
             ndpi_info = data.get('ndpi', {})
-            if ndpi_info.get('proto') != 'BitTorrent':
+            if (ndpi_info.get('proto') not in detection_target.get('protocols')
+                    and ndpi_info.get('category') not in detection_target.get('categories')
+                    and ndpi_info.get('proto_by_ip') not in detection_target.get('protocols')):
                 return None
 
             return {
@@ -38,7 +40,7 @@ class NDPILogParser:
             return None
 
     @classmethod
-    def read_new_entries(cls, file_path: str, start_position: int) -> tuple[List[Dict], int]:
+    def read_new_entries(cls, detection_target: dict, file_path: str, start_position: int) -> tuple[List[Dict], int]:
         entries = []
         new_position = start_position
 
@@ -47,7 +49,7 @@ class NDPILogParser:
                 f.seek(start_position)
 
                 for line in f:
-                    entry = cls.parse_line(line)
+                    entry = cls.parse_line(detection_target, line)
                     if entry:
                         entries.append(entry)
 
