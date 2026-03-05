@@ -15,7 +15,7 @@ logging.basicConfig(
     level=logging.INFO,
     format='%(asctime)s - %(levelname)s - %(message)s',
     handlers=[
-        logging.FileHandler('bittorrent_blocker.log'),
+        logging.FileHandler('blocker.log'),
         logging.StreamHandler()
     ]
 )

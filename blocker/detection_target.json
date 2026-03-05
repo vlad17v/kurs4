@@ -1,0 +1,28 @@
+{
+  "protocols": [
+    "BitTorrent",
+    "YouTube",
+    "Netflix",
+    "Hulu",
+    "Twitch",
+    "Spotify",
+    "SoundCloud",
+    "HLS",
+    "MPEGdash",
+    "DASH",
+    "YandexMusic",
+    "VK",
+    "TikTok",
+    "DisneyPlus",
+    "Steam",
+    "Discord",
+    "Zattoo",
+    "iQIYI"
+  ],
+  "categories": [
+    "Media",
+    "Music",
+    "Video",
+    "Streaming"
+  ]
+}
