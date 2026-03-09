@@ -1,5 +1,6 @@
 import json
 import re
+import socket
 from typing import Dict
 from typing import List
 from typing import Optional
@@ -9,7 +10,7 @@ LOG_PATTERN = re.compile(
         r'(?P<date>\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2})\s+'
         r'from\s+(?P<src_ip>\S+):(?P<src_port>\d+)\s+'
         r'accepted\s+(?P<protocol>\S+):'
-        r'(?P<dest_ip>\S+):(?P<dest_port>\d+)\s+'
+        r'(?P<dest_domain>\S+):(?P<dest_port>\d+)\s+'
         r'\[.*?\]\s+email:\s+(?P<email>.+)'
     )
 
@@ -68,10 +69,17 @@ class MarzbanLogParser:
         if not match:
             return None
 
+        dest_domain = match.group('dest_domain')
+
+        try:
+            dest_ip = socket.gethostbyname(dest_domain)
+        except Exception:
+            dest_ip = ""
+
         return {
             'src_ip': match.group('src_ip'),
             'src_port': int(match.group('src_port')),
-            'dest_ip': match.group('dest_ip'),
+            'dest_ip': dest_ip,
             'dest_port': int(match.group('dest_port')),
             'email': match.group('email').strip()
         }
