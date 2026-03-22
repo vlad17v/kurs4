@@ -2,12 +2,14 @@ import json
 import os
 from typing import Dict
 from typing import Any
+from config import Config
 
 
 class StateFileManager:
-    def __init__(self, state_file: str):
-        self.state_file = state_file
+    def __init__(self):
+        self.state_file = Config.state_file
         self.state = self._load_state()
+        self.save_state()
 
     def _load_state(self) -> Dict[str, Any]:
         if os.path.exists(self.state_file):
@@ -16,7 +18,7 @@ class StateFileManager:
                     return json.load(f)
             except:
                 return {}
-        return {}
+        return {"target_ips": []}
 
     def save_state(self):
         with open(self.state_file, 'w') as f:
@@ -40,3 +42,5 @@ class StateFileManager:
         if len(self.state['processed_flows']) > 10000:
             self.state['processed_flows'] = self.state['processed_flows'][-10000:]
 
+    @staticmethod
+    def add_target_ip(ip: str):
