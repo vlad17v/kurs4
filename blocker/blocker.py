@@ -1,12 +1,11 @@
 import time
 import os
-import json
 import logging
 from datetime import datetime
 from typing import List
 from typing import Dict
 from config import Config
-from state_file_manager import StateFileManager
+from file_manager import FileManager
 from log_parser import NDPILogParser
 from log_parser import MarzbanLogParser
 from marzban_api import MarzbanAPI
@@ -25,7 +24,7 @@ logger = logging.getLogger(__name__)
 
 class Blocker:
     def __init__(self):
-        self.state_manager = StateFileManager(Config.state_file)
+        self.file_manager = FileManager()
         self.marzban_api = MarzbanAPI(
             Config.marzban_api_url,
             Config.marzban_admin_username,
@@ -36,15 +35,6 @@ class Blocker:
         self.blocked_users_file = Config.blocked_users_file
 
         self._ensure_blocked_file_exists()
-        self.detection_target = Blocker.read_detection_target()
-
-    @staticmethod
-    def read_detection_target():
-        data = {}
-        with open(Config.detection_target, 'r') as f:
-            data = json.load(f)
-
-        return data
 
     def _ensure_blocked_file_exists(self):
         try:
@@ -126,7 +116,7 @@ class Blocker:
 
         self.flow_matcher.add_marzban_entries(marzban_entries)
 
-        processed_flows = self.state_manager.get_processed_flows()
+        processed_flows = self.file_manager.get_processed_flows()
 
         for entry in ndpi_entries:
             flow_id = entry.get('flow_id')
@@ -140,32 +130,32 @@ class Blocker:
                 self._handle_protocols_detection(match)
 
             if flow_id:
-                self.state_manager.add_processed_flow(flow_id)
+                self.file_manager.add_processed_flow(flow_id)
 
-        self.state_manager.save_state()
+        self.file_manager.save_state()
 
     def _read_ndpi_logs(self) -> List[Dict]:
         ndpi_log_path = self.get_current_ndpi_log()
-        position = self.state_manager.get_file_position(ndpi_log_path)
+        position = self.file_manager.get_file_position(ndpi_log_path)
 
         entries, new_position = NDPILogParser.read_new_entries(
-            self.detection_target, ndpi_log_path, position
+            ndpi_log_path, position
         )
 
         if entries:
-            self.state_manager.set_file_position(ndpi_log_path, new_position)
+            self.file_manager.set_file_position(ndpi_log_path, new_position)
 
         return entries
 
     def _read_marzban_logs(self) -> List[Dict]:
-        position = self.state_manager.get_file_position(Config.marzban_log_path)
+        position = self.file_manager.get_file_position(Config.marzban_log_path)
 
         entries, new_position = MarzbanLogParser.read_new_entries(
             Config.marzban_log_path, position
         )
 
         if entries:
-            self.state_manager.set_file_position(Config.marzban_log_path, new_position)
+            self.file_manager.set_file_position(Config.marzban_log_path, new_position)
 
         return entries
 
@@ -175,8 +165,6 @@ class Blocker:
         try:
             if self._is_user_blocked(username):
                 return
-
-            logger.warning(f"Обнаружен протокол: {match.description}")
 
             success = self.marzban_api.revoke_user_subscription(username)
 

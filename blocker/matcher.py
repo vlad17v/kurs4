@@ -32,7 +32,12 @@ class FlowMatcher:
             self.marzban_entries_cache[key] = entry
 
     def find_match(self, ndpi_entry: Dict) -> Optional[MatchResult]:
-        dest_key = f"{ndpi_entry['dest_ip']}:{ndpi_entry['dst_port']}"
+        dest_domain = ndpi_entry.get('dest_domain')
+
+        if dest_domain:
+            dest_key = f"{dest_domain}:{ndpi_entry['dst_port']}"
+        else:
+            dest_key = f"{ndpi_entry['dest_ip']}:{ndpi_entry['dst_port']}"
 
         if dest_key in self.marzban_entries_cache:
             marzban_entry = self.marzban_entries_cache[dest_key]
