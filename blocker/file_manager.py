@@ -5,11 +5,10 @@ from typing import Any
 from config import Config
 
 
-class StateFileManager:
+class FileManager:
     def __init__(self):
         self.state_file = Config.state_file
         self.state = self._load_state()
-        self.save_state()
 
     def _load_state(self) -> Dict[str, Any]:
         if os.path.exists(self.state_file):
@@ -18,7 +17,7 @@ class StateFileManager:
                     return json.load(f)
             except:
                 return {}
-        return {"target_ips": []}
+        return {}
 
     def save_state(self):
         with open(self.state_file, 'w') as f:
@@ -43,4 +42,23 @@ class StateFileManager:
             self.state['processed_flows'] = self.state['processed_flows'][-10000:]
 
     @staticmethod
-    def add_target_ip(ip: str):
+    def add_target_domain(domain: dict):
+        target_detection = FileManager.get_target_detection()
+        domains = target_detection.get('domains')
+        for target_domain in domains:
+            if list(domain.keys())[0] in target_domain:
+                return
+
+        target_detection['domains'].append(domain)
+
+        with open(Config.detection_target, 'w') as f:
+            json.dump(target_detection, f, indent=2)
+
+    @staticmethod
+    def get_target_detection() -> dict:
+        target_detection = {}
+        with open(Config.detection_target, 'r') as f:
+            target_detection = json.load(f)
+
+        return target_detection
+
