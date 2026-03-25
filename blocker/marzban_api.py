@@ -1,8 +1,6 @@
 import requests
-import json
 from typing import Optional
 from typing import Dict
-from typing import List
 
 
 class MarzbanAPI:
