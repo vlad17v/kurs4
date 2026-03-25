@@ -1,0 +1,11 @@
+default:
+  action: revoke
+protocols:
+  BitTorrent:
+    action: remove
+  Twitch:
+    action: suspend
+    expire: 3600
+  YouTube:
+    action: throttle
+    throttle_data_limit: 1073741824

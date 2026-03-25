@@ -17,3 +17,5 @@ class Config:
     blocker_logs = os.getenv("BLOCKER_LOGS")
     blocked_history = os.getenv("BLOCKED_HISTORY")
     detection_target = os.getenv("DETECTION_TARGET")
+    traffic_check_interval = os.getenv("TRAFFIC_CHECK_INTERVAL")
+    traffic_limit_bytes = os.getenv("TRAFFIC_LIMIT_BYTES")
