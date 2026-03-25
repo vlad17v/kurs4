@@ -14,4 +14,6 @@ class Config:
     check_interval = os.getenv("CHECK_INTERVAL")
     state_file = os.getenv("STATE_FILE")
     blocked_users_file = os.getenv("BLOCKED_USERS_FILE")
-
+    blocker_logs = os.getenv("BLOCKER_LOGS")
+    blocked_history = os.getenv("BLOCKED_HISTORY")
+    detection_target = os.getenv("DETECTION_TARGET")

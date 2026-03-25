@@ -1,15 +1,15 @@
-from bittorrent_blocker import BittorrentBlocker
+from blocker import Blocker
 
 
 def main():
-    blocker = BittorrentBlocker()
+    blocker = Blocker()
 
     try:
         blocker.process()
     except KeyboardInterrupt:
         print("Приложение остановлено")
     finally:
-        blocker.state_manager.save_state()
+        blocker.file_manager.save_state()
 
 
 if __name__ == "__main__":

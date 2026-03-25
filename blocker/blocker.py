@@ -5,7 +5,7 @@ from datetime import datetime
 from typing import List
 from typing import Dict
 from config import Config
-from state_file_manager import StateFileManager
+from file_manager import FileManager
 from log_parser import NDPILogParser
 from log_parser import MarzbanLogParser
 from marzban_api import MarzbanAPI
@@ -15,16 +15,16 @@ logging.basicConfig(
     level=logging.INFO,
     format='%(asctime)s - %(levelname)s - %(message)s',
     handlers=[
-        logging.FileHandler('bittorrent_blocker.log'),
+        logging.FileHandler(Config.blocker_logs),
         logging.StreamHandler()
     ]
 )
 logger = logging.getLogger(__name__)
 
 
-class BittorrentBlocker:
+class Blocker:
     def __init__(self):
-        self.state_manager = StateFileManager(Config.state_file)
+        self.file_manager = FileManager()
         self.marzban_api = MarzbanAPI(
             Config.marzban_api_url,
             Config.marzban_admin_username,
@@ -42,7 +42,7 @@ class BittorrentBlocker:
 
             if not os.path.exists(self.blocked_users_file):
                 with open(self.blocked_users_file, 'w') as f:
-                    f.write("# Файл заблокированных пользователей BitTorrent\n")
+                    f.write("# Файл заблокированных пользователей\n")
                     f.write("# Каждая строка - имя пользователя (username)\n")
                     f.write("# Удалите строку чтобы разрешить повторную блокировку\n\n")
                 logger.info(f"Создан файл заблокированных пользователей: {self.blocked_users_file}")
@@ -83,12 +83,11 @@ class BittorrentBlocker:
 
     def _log_blocked_user(self, username: str):
         try:
-            log_file = "/data/blocked_history.log"
-            with open(log_file, 'a') as f:
+            with open(Config.blocked_history, 'a') as f:
                 timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
                 f.write(f"{timestamp} - {username}\n")
         except:
-            pass  # Не критично, если не получится
+            pass
 
     def get_current_ndpi_log(self) -> str:
         today = datetime.now().strftime('%Y%m%d')
@@ -117,7 +116,7 @@ class BittorrentBlocker:
 
         self.flow_matcher.add_marzban_entries(marzban_entries)
 
-        processed_flows = self.state_manager.get_processed_flows()
+        processed_flows = self.file_manager.get_processed_flows()
 
         for entry in ndpi_entries:
             flow_id = entry.get('flow_id')
@@ -128,46 +127,44 @@ class BittorrentBlocker:
             match = self.flow_matcher.find_match(entry)
 
             if match and match.matched:
-                self._handle_bittorrent_detection(match)
+                self._handle_protocols_detection(match)
 
             if flow_id:
-                self.state_manager.add_processed_flow(flow_id)
+                self.file_manager.add_processed_flow(flow_id)
 
-        self.state_manager.save_state()
+        self.file_manager.save_state()
 
     def _read_ndpi_logs(self) -> List[Dict]:
         ndpi_log_path = self.get_current_ndpi_log()
-        position = self.state_manager.get_file_position(ndpi_log_path)
+        position = self.file_manager.get_file_position(ndpi_log_path)
 
         entries, new_position = NDPILogParser.read_new_entries(
             ndpi_log_path, position
         )
 
         if entries:
-            self.state_manager.set_file_position(ndpi_log_path, new_position)
+            self.file_manager.set_file_position(ndpi_log_path, new_position)
 
         return entries
 
     def _read_marzban_logs(self) -> List[Dict]:
-        position = self.state_manager.get_file_position(Config.marzban_log_path)
+        position = self.file_manager.get_file_position(Config.marzban_log_path)
 
         entries, new_position = MarzbanLogParser.read_new_entries(
             Config.marzban_log_path, position
         )
 
         if entries:
-            self.state_manager.set_file_position(Config.marzban_log_path, new_position)
+            self.file_manager.set_file_position(Config.marzban_log_path, new_position)
 
         return entries
 
-    def _handle_bittorrent_detection(self, match):
+    def _handle_protocols_detection(self, match):
         username = match.username
 
         try:
             if self._is_user_blocked(username):
                 return
-
-            logger.warning(f"Обнаружен BitTorrent: {match.description}")
 
             success = self.marzban_api.revoke_user_subscription(username)
 
