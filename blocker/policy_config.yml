@@ -8,4 +8,6 @@ protocols:
     expire: 3600
   YouTube:
     action: throttle
-    throttle_data_limit: 1073741824
+    data_limit: 1073741824
+  VK:
+    action: disable
