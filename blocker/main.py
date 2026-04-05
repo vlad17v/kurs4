@@ -9,7 +9,7 @@ def main():
     except KeyboardInterrupt:
         print("Приложение остановлено")
     finally:
-        blocker.file_manager.save_state()
+        blocker.state_manager.save_state()
 
 
 if __name__ == "__main__":

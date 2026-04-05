@@ -6,7 +6,6 @@ load_dotenv()
 
 class Config:
     ndpi_log_dir = os.getenv("NDPI_LOG_DIR")
-    ndpi_log_pattern = os.getenv("NDPI_LOG_PATTERN")
     marzban_log_path = os.getenv("MARZBAN_LOG_PATH")
     marzban_api_url = os.getenv("MARZBAN_API_URL")
     marzban_admin_username = os.getenv("MARZBAN_ADMIN_USERNAME")
@@ -17,5 +16,4 @@ class Config:
     blocker_logs = os.getenv("BLOCKER_LOGS")
     blocked_history = os.getenv("BLOCKED_HISTORY")
     detection_target = os.getenv("DETECTION_TARGET")
-    traffic_check_interval = os.getenv("TRAFFIC_CHECK_INTERVAL")
-    traffic_limit_bytes = os.getenv("TRAFFIC_LIMIT_BYTES")
+    blocker_policy = os.getenv("BLOCKER_POLICY")
