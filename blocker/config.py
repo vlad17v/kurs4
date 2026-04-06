@@ -17,3 +17,7 @@ class Config:
     blocked_history = os.getenv("BLOCKED_HISTORY")
     detection_target = os.getenv("DETECTION_TARGET")
     blocker_policy = os.getenv("BLOCKER_POLICY")
+    webhook_secret = os.getenv("WEBHOOK_SECRET")
+    unisender_api_key = os.getenv("UNISENDER_API_KEY")
+    unisender_from_email = os.getenv("UNISENDER_FROM_EMAIL")
+    unisender_from_name = os.getenv("UNISENDER_FROM_NAME")
