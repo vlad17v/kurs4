@@ -14,6 +14,7 @@ services:
       - ./marzban/rusgeoip.dat:/usr/local/share/xray/rusgeoip.dat
       - ./marzban/rusgeosite.dat:/usr/local/share/xray/rusgeosite.dat
       - ./html:/code/app/templates/custom
+      - ./html/sub_index.html:/code/app/templates/subscription/index.html
     environment:
       - TZ=Europe/Moscow
 

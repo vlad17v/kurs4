@@ -5,7 +5,7 @@ from typing import Any
 from config import Config
 
 
-class FileManager:
+class StateManager:
     def __init__(self):
         self.state_file = Config.state_file
         self.state = self._load_state()
@@ -40,25 +40,3 @@ class FileManager:
         self.state['processed_flows'].append(flow_id)
         if len(self.state['processed_flows']) > 10000:
             self.state['processed_flows'] = self.state['processed_flows'][-10000:]
-
-    @staticmethod
-    def add_target_domain(domain: dict):
-        target_detection = FileManager.get_target_detection()
-        domains = target_detection.get('domains')
-        for target_domain in domains:
-            if list(domain.keys())[0] in target_domain:
-                return
-
-        target_detection['domains'].append(domain)
-
-        with open(Config.detection_target, 'w') as f:
-            json.dump(target_detection, f, indent=2)
-
-    @staticmethod
-    def get_target_detection() -> dict:
-        target_detection = {}
-        with open(Config.detection_target, 'r') as f:
-            target_detection = json.load(f)
-
-        return target_detection
-

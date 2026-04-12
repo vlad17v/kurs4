@@ -3,7 +3,7 @@ import re
 from typing import Dict
 from typing import List
 from typing import Optional
-from file_manager import FileManager
+from detection_manager import DetectionTargetManager
 
 
 LOG_PATTERN = re.compile(
@@ -16,6 +16,10 @@ LOG_PATTERN = re.compile(
 
 
 class NDPILogParser:
+
+    @staticmethod
+    def _normalize_protocol(value: str) -> str:
+        return value.split('.')[-1] if '.' in value else value
 
     @staticmethod
     def parse_line(detection_target: dict, line: str) -> Optional[Dict]:
@@ -35,7 +39,8 @@ class NDPILogParser:
                     if rsp_addr and (rsp_type == 1):
                         target_ips = [ip.split(',')[0] for ip in rsp_addr]
                         return {
-                            f'{domain}': target_ips
+                            f'{domain}': target_ips,
+                            'proto': proto
                         }
 
             if detection_target["domains"]:
@@ -45,6 +50,7 @@ class NDPILogParser:
                     for ip in ips:
                         if ip == dest_ip:
                             name = list(domain.keys())[0]
+                            proto = list(domain.values())[1]
                             return {
                                 'flow_id': data.get('flow_id'),
                                 'src_ip': data.get('src_ip'),
@@ -52,11 +58,23 @@ class NDPILogParser:
                                 'src_port': data.get('src_port'),
                                 'dst_port': data.get('dst_port'),
                                 'dest_domain': name,
+                                'proto': proto
                             }
 
-            if (ndpi_info.get('proto') not in detection_target.get('protocols')
-                    and ndpi_info.get('category') not in detection_target.get('categories')
-                    and ndpi_info.get('proto_by_ip') not in detection_target.get('protocols')):
+            proto = ndpi_info.get('proto')
+            proto_by_ip = ndpi_info.get('proto_by_ip')
+
+            detected = None
+            if proto:
+                normalized = NDPILogParser._normalize_protocol(proto)
+                if normalized in detection_target.get('protocols', []):
+                    detected = normalized
+            if not detected and proto_by_ip:
+                normalized = NDPILogParser._normalize_protocol(proto_by_ip)
+                if normalized in detection_target.get('protocols', []):
+                    detected = normalized
+
+            if not detected:
                 return None
 
             return {
@@ -64,7 +82,8 @@ class NDPILogParser:
                 'src_ip': data.get('src_ip'),
                 'dest_ip': data.get('dest_ip'),
                 'src_port': data.get('src_port'),
-                'dst_port': data.get('dst_port')
+                'dst_port': data.get('dst_port'),
+                'proto': detected
             }
         except json.JSONDecodeError:
             return None
@@ -73,7 +92,7 @@ class NDPILogParser:
     def read_new_entries(cls, file_path: str, start_position: int) -> tuple[List[Dict], int]:
         entries = []
         new_position = start_position
-        detection_target = FileManager.get_target_detection()
+        detection_target = DetectionTargetManager.get_target_detection()
 
         try:
             with open(file_path, 'r') as f:
@@ -84,8 +103,8 @@ class NDPILogParser:
                     if entry:
                         flow_id = entry.get('flow_id')
                         if flow_id is None:
-                            FileManager.add_target_domain(entry)
-                            detection_target = FileManager.get_target_detection()
+                            DetectionTargetManager.add_target_domain(entry)
+                            detection_target = DetectionTargetManager.get_target_detection()
                             continue
                         entries.append(entry)
 

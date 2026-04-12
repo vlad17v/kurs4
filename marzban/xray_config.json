@@ -1,160 +1,133 @@
 {
-    "log": {
-        "access": "/var/log/xray/access.log",
-        "error": "/var/log/xray/error.log",
-        "loglevel": "warning"
-    },
-    "routing": {
-        "rules": [
-            {
-                "ip": [
-                    "geoip:private"
-                ],
-                "outboundTag": "BLOCK",
-                "type": "field"
-            },
-            {
-                "domain": [
-                    "geosite:category-ads-all"
-                ],
-                "outboundTag": "BLOCK",
-                "type": "field"
-            },
-            {
-                "domain": [
-                    "ext:rusgeosite.dat:ru-blocked"
-                ],
-                "outboundTag": "BLOCK",
-                "type": "field"
-            },
-            {
-                "ip": [
-                    "ext:rusgeoip.dat:ru-blocked"
-                ],
-                "outboundTag": "BLOCK",
-                "type": "field"
-            }
-        ]
-    },
-    "inbounds": [
-        {
-            "tag": "VLESS TCP TLS",
-            "listen": "0.0.0.0",
-            "port": 400,
-            "protocol": "vless",
-            "settings": {
-                "clients": [],
-                "decryption": "none",
-                "fallbacks": [
-                    {
-                        "dest": 8001
-                    },
-		    {
-                        "alpn": "h2",
-                        "dest": 8002
-                    }
-                ]
-            },
-            "streamSettings": {
-                "network": "tcp",
-                "security": "tls",
-                "tlsSettings": {
-                    "fingerprint": "randomized",
-		    "alpn": ["h2", "http/1.1"],
-                    "certificates": [
-                        {
-                            "ocspStapling": 3600,
-                            "certificateFile": "/var/lib/marzban/certs/<domain>.cer",
-                            "keyFile": "/var/lib/marzban/certs/<domain>.cer.key"
-                        }
-                    ],
-                    "minVersion": "1.2"
-                }
-            },
-            "sniffing": {
-                "enabled": true,
-                "destOverride": [
-                    "http",
-                    "tls",
-                    "quic"
-                ]
-            }
-        },
-        {
-            "tag": "VLESS TCP REALITY",
-            "listen": "0.0.0.0",
-            "port": 401,
-            "protocol": "vless",
-            "settings": {
-                "clients": [],
-                "decryption": "none"
-            },
-            "streamSettings": {
-                "network": "tcp",
-                "tcpSettings": {},
-                "security": "reality",
-                "realitySettings": {
-                    "show": false,
-                    "dest": "github.com:443",
-                    "xver": 0,
-                    "fingerprint": "randomized",
-		    "alpn": ["h2", "http/1.1"],
-                    "serverNames": [
-                        "github.com"
-                    ],
-                    "privateKey": "oPCu6cRW7LYuhqmMFyoq6Dj1jeEtKnencg9xygMf5RU",
-                    "shortIds": [
-                        "4b69584881501783"
-                    ]
-                }
-            },
-            "sniffing": {
-                "enabled": true,
-                "destOverride": [
-                    "http",
-                    "tls",
-                    "quic"
-                ]
-            }
-        },
-        {
-            "tag": "VLESS TCP NOTLS",
-            "listen": "0.0.0.0",
-            "port": 402,
-            "protocol": "vless",
-            "settings": {
-                "clients": [],
-                "decryption": "none",
-                "fallbacks": [
-                    {
-                        "dest": 8001
-                    }
-                ]
-            },
-            "streamSettings": {
-                "network": "tcp",
-                "tcpSettings": {},
-                "security": "none"
-            },
-            "sniffing": {
-                "enabled": true,
-                "destOverride": [
-                    "http",
-                    "tls",
-                    "quic"
-                ]
-            }
-        }
-    ],
-    "outbounds": [
-        {
-            "protocol": "freedom",
-            "tag": "DIRECT"
-        },
-        {
-            "protocol": "blackhole",
-            "tag": "BLOCK"
-        }
+  "log": {
+    "access": "/var/log/xray/access.log",
+    "error": "/var/log/xray/error.log",
+    "loglevel": "warning"
+  },
+  "routing": {
+    "rules": [
+      {
+        "ip": [
+          "geoip:private"
+        ],
+        "outboundTag": "BLOCK",
+        "type": "field"
+      },
+      {
+        "domain": [
+          "geosite:category-ads-all"
+        ],
+        "outboundTag": "BLOCK",
+        "type": "field"
+      },
+      {
+        "domain": [
+          "ext:rusgeosite.dat:category-ads-all"
+        ],
+        "outboundTag": "BLOCK",
+        "type": "field"
+      },
+      {
+        "ip": [
+          "ext:rusgeoip.dat:private"
+        ],
+        "outboundTag": "BLOCK",
+        "type": "field"
+      }
     ]
+  },
+  "inbounds": [
+    {
+      "tag": "🔓 Обычный",
+      "listen": "0.0.0.0",
+      "port": 400,
+      "protocol": "vless",
+      "settings": {
+        "clients": [],
+        "decryption": "none",
+        "fallbacks": [
+          {
+            "dest": 8001
+          },
+          {
+            "alpn": "h2",
+            "dest": 8002
+          }
+        ]
+      },
+      "streamSettings": {
+        "network": "tcp",
+        "security": "tls",
+        "tlsSettings": {
+          "fingerprint": "chrome",
+          "alpn": [
+            "h2",
+            "http/1.1"
+          ],
+          "certificates": [
+            {
+              "ocspStapling": 3600,
+              "certificateFile": "/var/lib/marzban/certs/<domain>.cer",
+              "keyFile": "/var/lib/marzban/certs/<domain>.cer.key"
+            }
+          ],
+          "minVersion": "1.2"
+        }
+      },
+      "sniffing": {
+        "enabled": true,
+        "destOverride": [
+          "http",
+          "tls",
+          "quic"
+        ]
+      }
+    },
+    {
+      "tag": "⚡ Основной",
+      "listen": "0.0.0.0",
+      "port": 401,
+      "protocol": "vless",
+      "settings": {
+        "clients": [],
+        "decryption": "none"
+      },
+      "streamSettings": {
+        "network": "tcp",
+        "security": "reality",
+        "realitySettings": {
+          "show": false,
+          "dest": "<fake_domain>:443",
+          "xver": 0,
+          "fingerprint": "chrome",
+          "serverNames": [
+            "<fake_domain>"
+          ],
+          "privateKey": "<key>",
+          "shortIds": [
+            "<id>"
+          ],
+          "SpiderX": "/"
+        }
+      },
+      "sniffing": {
+        "enabled": true,
+        "destOverride": [
+          "http",
+          "tls",
+          "quic"
+        ]
+      }
+    }
+  ],
+  "outbounds": [
+    {
+      "protocol": "freedom",
+      "tag": "DIRECT"
+    },
+    {
+      "protocol": "blackhole",
+      "tag": "BLOCK"
+    }
+  ]
 }
-

@@ -1,0 +1,13 @@
+default:
+  action: revoke
+protocols:
+  BitTorrent:
+    action: remove
+  Twitch:
+    action: suspend
+    expire: 3600
+  YouTube:
+    action: throttle
+    data_limit: 1073741824
+  VK:
+    action: disable
