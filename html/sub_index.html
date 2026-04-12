@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Подписка — {{ user.username }}</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Inter:wght@400;500;600;700&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0d0f14;
+    --surface: #13161e;
+    --surface2: #1a1e28;
+    --border: #232839;
+    --accent: #4f7ef8;
+    --green: #34d399;
+    --red: #f87171;
+    --orange: #fb923c;
+    --gray: #6b7280;
+    --text: #e5e7eb;
+    --text2: #9ca3af;
+    --text3: #4b5563;
+    --radius: 14px;
+  }
+
+  body {
+    font-family: 'Inter', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 32px 16px 64px;
+  }
+
+  .wrap {
+    max-width: 520px;
+    margin: 0 auto;
+  }
+
+  .header {
+    margin-bottom: 24px;
+    animation: up .4s ease both;
+  }
+
+  .header-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 4px;
+  }
+
+  .header h1 {
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -.3px;
+  }
+
+  .header p {
+    font-size: 13px;
+    color: var(--text2);
+  }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .badge::before {
+    content: '';
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+  .badge-active   { background: rgba(52,211,153,.12); color: var(--green); }
+  .badge-limited  { background: rgba(248,113,113,.12); color: var(--red); }
+  .badge-expired  { background: rgba(251,146,60,.12); color: var(--orange); }
+  .badge-disabled { background: rgba(107,114,128,.12); color: var(--gray); }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    margin-bottom: 10px;
+    animation: up .4s ease both;
+  }
+  .card:nth-child(2) { animation-delay: .05s; }
+  .card:nth-child(3) { animation-delay: .10s; }
+
+  .card-label {
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1.2px;
+    color: var(--text3);
+    margin-bottom: 14px;
+  }
+
+  .stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .stat {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+  }
+
+  .stat-label {
+    font-size: 11px;
+    color: var(--text3);
+    margin-bottom: 5px;
+    font-weight: 500;
+  }
+
+  .stat-value {
+    font-size: 16px;
+    font-weight: 700;
+    font-family: 'JetBrains Mono', monospace;
+    letter-spacing: -.3px;
+  }
+
+  .bar-wrap { margin-top: 14px; }
+
+  .bar-header {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--text2);
+    margin-bottom: 6px;
+  }
+
+  .bar {
+    height: 5px;
+    background: var(--surface2);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+
+  .bar-fill {
+    height: 100%;
+    border-radius: 3px;
+    background: var(--accent);
+    transition: width 1s ease;
+  }
+  .bar-fill.warn { background: var(--orange); }
+  .bar-fill.crit { background: var(--red); }
+
+  .link-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+    margin-bottom: 8px;
+    transition: border-color .2s;
+  }
+  .link-row:last-child { margin-bottom: 0; }
+  .link-row:hover { border-color: var(--accent); }
+
+  .link-text {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10.5px;
+    color: var(--text2);
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .btn-copy {
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: 7px;
+    padding: 6px 12px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: 'Inter', sans-serif;
+    transition: opacity .15s;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .btn-copy:hover { opacity: .85; }
+  .btn-copy.done { background: var(--green); color: #0d0f14; }
+
+  .btn-qr {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 6px 10px;
+    font-size: 12px;
+    cursor: pointer;
+    font-family: 'Inter', sans-serif;
+    color: var(--text2);
+    transition: border-color .2s;
+    flex-shrink: 0;
+  }
+  .btn-qr:hover { border-color: var(--accent); color: var(--text); }
+
+  .modal-bg {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,.7);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+  }
+  .modal-bg.open { display: flex; }
+
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px;
+    max-width: 290px;
+    width: 90%;
+    text-align: center;
+    animation: pop .2s ease;
+  }
+
+  .modal-title {
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 16px;
+    color: var(--text2);
+  }
+
+  .qr-box {
+    background: #fff;
+    border-radius: 10px;
+    padding: 12px;
+    display: inline-block;
+    margin-bottom: 16px;
+  }
+
+  .btn-close {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 20px;
+    color: var(--text);
+    font-size: 13px;
+    cursor: pointer;
+    font-family: 'Inter', sans-serif;
+    transition: border-color .2s;
+  }
+  .btn-close:hover { border-color: var(--accent); }
+
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(60px);
+    background: var(--green);
+    color: #0d0f14;
+    padding: 9px 18px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 700;
+    transition: transform .25s ease;
+    z-index: 200;
+    white-space: nowrap;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+
+  @keyframes up {
+    from { opacity: 0; transform: translateY(14px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes pop {
+    from { opacity: 0; transform: scale(.95); }
+    to   { opacity: 1; transform: scale(1); }
+  }
+
+  @media (max-width: 380px) {
+    .stats { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="header">
+    <div class="header-top">
+      <h1>{{ user.username }}</h1>
+      {% if user.status.value == 'active' %}
+        <span class="badge badge-active">Активен</span>
+      {% elif user.status.value == 'limited' %}
+        <span class="badge badge-limited">Ограничен</span>
+      {% elif user.status.value == 'expired' %}
+        <span class="badge badge-expired">Истёк</span>
+      {% else %}
+        <span class="badge badge-disabled">Отключён</span>
+      {% endif %}
+    </div>
+    <p>Информация о подписке</p>
+  </div>
+
+  <div class="card">
+    <div class="card-label">Аккаунт</div>
+    <div class="stats">
+      <div class="stat">
+        <div class="stat-label">Использовано</div>
+        <div class="stat-value">{{ user.used_traffic | bytesformat }}</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Лимит</div>
+        <div class="stat-value">
+          {% if not user.data_limit %}∞{% else %}{{ user.data_limit | bytesformat }}{% endif %}
+        </div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Истекает</div>
+        <div class="stat-value" style="font-size:13px;">
+          {% if not user.expire %}∞{% else %}{{ user.expire | datetime }}{% endif %}
+        </div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Осталось дней</div>
+        <div class="stat-value">
+          {% if not user.expire %}
+            ∞
+          {% else %}
+            {% set days = ((user.expire - now().timestamp()) // 86400) | int %}
+            {{ days }}д
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    {% if user.data_limit %}
+    <div class="bar-wrap">
+      <div class="bar-header">
+        <span>Трафик</span>
+        <span>{{ user.used_traffic | bytesformat }} / {{ user.data_limit | bytesformat }}</span>
+      </div>
+      <div class="bar">
+        {% set pct = (user.used_traffic / user.data_limit * 100) | int %}
+        <div class="bar-fill {% if pct >= 90 %}crit{% elif pct >= 70 %}warn{% endif %}"
+             style="width:{{ [pct, 100] | min }}%"></div>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+
+  {% if user.status.value == 'active' %}
+  <div class="card">
+    <div class="card-label">Ссылки для подключения</div>
+    {% for link in user.links %}
+    <div class="link-row">
+      <div class="link-text">{{ link }}</div>
+      <button class="btn-qr" onclick="showQR('{{ link }}')">QR</button>
+      <button class="btn-copy" onclick="copyLink('{{ link }}', this)">Копировать</button>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+</div>
+
+<div class="modal-bg" id="modalBg" onclick="closeQR(event)">
+  <div class="modal">
+    <div class="modal-title">Сканируйте QR-код</div>
+    <div class="qr-box">
+      <div id="qrContainer"></div>
+    </div>
+    <br>
+    <button class="btn-close" onclick="closeQRBtn()">Закрыть</button>
+  </div>
+</div>
+
+<div class="toast" id="toast">✓ Скопировано</div>
+
+<script>
+  function copyLink(link, btn) {
+    navigator.clipboard.writeText(link).then(() => {
+      btn.textContent = '✓ Скопировано';
+      btn.classList.add('done');
+      showToast();
+      setTimeout(() => {
+        btn.textContent = 'Копировать';
+        btn.classList.remove('done');
+      }, 2000);
+    });
+  }
+
+  function showQR(link) {
+    const container = document.getElementById('qrContainer');
+    container.innerHTML = '';
+    new QRCode(container, {
+      text: link,
+      width: 220,
+      height: 220,
+      correctLevel: QRCode.CorrectLevel.L
+    });
+    document.getElementById('modalBg').classList.add('open');
+  }
+
+  function closeQR(e) {
+    if (e.target === document.getElementById('modalBg')) closeQRBtn();
+  }
+
+  function closeQRBtn() {
+    document.getElementById('modalBg').classList.remove('open');
+  }
+
+  function showToast() {
+    const t = document.getElementById('toast');
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2000);
+  }
+</script>
+</body>
+</html>

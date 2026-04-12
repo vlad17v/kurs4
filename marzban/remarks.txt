@@ -1,0 +1,2 @@
+{STATUS_EMOJI} {USERNAME} | 🔓 Обычный | {STATUS_TEXT}
+{STATUS_EMOJI} {USERNAME} | ⚡ Основной | {STATUS_TEXT}
