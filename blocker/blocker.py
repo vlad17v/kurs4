@@ -1,15 +1,17 @@
 import time
-import os
 import logging
 from datetime import datetime
 from typing import List
 from typing import Dict
 from config import Config
-from file_manager import FileManager
+from state_manager import StateManager
 from log_parser import NDPILogParser
 from log_parser import MarzbanLogParser
 from marzban_api import MarzbanAPI
 from matcher import FlowMatcher
+from user_state import UserStateManager
+from policy_manager import PolicyManager
+
 
 logging.basicConfig(
     level=logging.INFO,
@@ -24,7 +26,9 @@ logger = logging.getLogger(__name__)
 
 class Blocker:
     def __init__(self):
-        self.file_manager = FileManager()
+        self.state_manager = StateManager()
+        self.user_state_manager = UserStateManager()
+        self.policy_manager = PolicyManager()
         self.marzban_api = MarzbanAPI(
             Config.marzban_api_url,
             Config.marzban_admin_username,
@@ -33,61 +37,6 @@ class Blocker:
         self.flow_matcher = FlowMatcher()
 
         self.blocked_users_file = Config.blocked_users_file
-
-        self._ensure_blocked_file_exists()
-
-    def _ensure_blocked_file_exists(self):
-        try:
-            os.makedirs(os.path.dirname(self.blocked_users_file), exist_ok=True)
-
-            if not os.path.exists(self.blocked_users_file):
-                with open(self.blocked_users_file, 'w') as f:
-                    f.write("# Файл заблокированных пользователей\n")
-                    f.write("# Каждая строка - имя пользователя (username)\n")
-                    f.write("# Удалите строку чтобы разрешить повторную блокировку\n\n")
-                logger.info(f"Создан файл заблокированных пользователей: {self.blocked_users_file}")
-        except Exception as e:
-            logger.error(f"Ошибка создания файла заблокированных пользователей: {e}")
-
-    def _is_user_blocked(self, username: str) -> bool:
-        try:
-            if not os.path.exists(self.blocked_users_file):
-                return False
-
-            with open(self.blocked_users_file, 'r') as f:
-                for line in f:
-                    line = line.strip()
-                    if not line or line.startswith('#'):
-                        continue
-                    if line == username:
-                        return True
-            return False
-        except Exception as e:
-            logger.error(f"Ошибка чтения файла заблокированных: {e}")
-            return False
-
-    def _add_user_to_blocked_file(self, username: str):
-        try:
-            if self._is_user_blocked(username):
-                logger.info(f"Пользователь {username} уже есть в файле заблокированных")
-                return
-
-            with open(self.blocked_users_file, 'a') as f:
-                f.write(f"{username}\n")
-            logger.info(f"Пользователь {username} добавлен в файл заблокированных")
-
-            self._log_blocked_user(username)
-
-        except Exception as e:
-            logger.error(f"Ошибка записи в файл заблокированных: {e}")
-
-    def _log_blocked_user(self, username: str):
-        try:
-            with open(Config.blocked_history, 'a') as f:
-                timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-                f.write(f"{timestamp} - {username}\n")
-        except:
-            pass
 
     def get_current_ndpi_log(self) -> str:
         today = datetime.now().strftime('%Y%m%d')
@@ -116,7 +65,7 @@ class Blocker:
 
         self.flow_matcher.add_marzban_entries(marzban_entries)
 
-        processed_flows = self.file_manager.get_processed_flows()
+        processed_flows = self.state_manager.get_processed_flows()
 
         for entry in ndpi_entries:
             flow_id = entry.get('flow_id')
@@ -127,53 +76,72 @@ class Blocker:
             match = self.flow_matcher.find_match(entry)
 
             if match and match.matched:
-                self._handle_protocols_detection(match)
+                protocol = entry.get('proto', 'unknown')
+                self._handle_violation(match.username, protocol)
 
             if flow_id:
-                self.file_manager.add_processed_flow(flow_id)
+                self.state_manager.add_processed_flow(flow_id)
 
-        self.file_manager.save_state()
+        self.state_manager.save_state()
 
     def _read_ndpi_logs(self) -> List[Dict]:
         ndpi_log_path = self.get_current_ndpi_log()
-        position = self.file_manager.get_file_position(ndpi_log_path)
+        position = self.state_manager.get_file_position(ndpi_log_path)
 
         entries, new_position = NDPILogParser.read_new_entries(
             ndpi_log_path, position
         )
 
         if entries:
-            self.file_manager.set_file_position(ndpi_log_path, new_position)
+            self.state_manager.set_file_position(ndpi_log_path, new_position)
 
         return entries
 
     def _read_marzban_logs(self) -> List[Dict]:
-        position = self.file_manager.get_file_position(Config.marzban_log_path)
+        position = self.state_manager.get_file_position(Config.marzban_log_path)
 
         entries, new_position = MarzbanLogParser.read_new_entries(
             Config.marzban_log_path, position
         )
 
         if entries:
-            self.file_manager.set_file_position(Config.marzban_log_path, new_position)
+            self.state_manager.set_file_position(Config.marzban_log_path, new_position)
 
         return entries
 
-    def _handle_protocols_detection(self, match):
-        username = match.username
+    def _handle_violation(self, username: str, protocol: str):
+        if self.user_state_manager.is_user_blocked(username, protocol):
+            return
 
-        try:
-            if self._is_user_blocked(username):
-                return
+        rule = self.policy_manager.get_rule(protocol)
+        action = rule.get('action')
+        params = {}
 
+        success = False
+        if action == 'revoke':
             success = self.marzban_api.revoke_user_subscription(username)
+        elif action == 'suspend':
+            duration = rule.get('expire', 0)
+            if duration > 0:
+                success = self.marzban_api.suspend_user(username, duration)
+                if success:
+                    params['duration'] = duration
+        elif action == 'disable':
+            success = self.marzban_api.disable_user(username)
+        elif action == 'throttle':
+            data_limit = rule.get('data_limit', 0)
+            if data_limit > 0:
+                success = self.marzban_api.throttle_user(username, data_limit)
+                if success:
+                    params['data_limit'] = data_limit
+        else:
+            logger.error(f"Неизвестное действие {action} для протокола {protocol}")
+            return
 
-            if success:
-                logger.warning(f"Подписка пользователя {username} отозвана")
-                self._add_user_to_blocked_file(username)
-            else:
-                logger.error(f"Не удалось отозвать подписку для {username}")
-
-        except Exception as e:
-            logger.error(f"Ошибка при обработке пользователя {username}: {e}")
+        if success:
+            self.user_state_manager.add_block(username, protocol, action, params)
+            self.user_state_manager.log_history(username, protocol, action, params)
+            logger.warning(f"Применено действие {action} к пользователю {username} за протокол {protocol}")
+        else:
+            logger.error(f"Не удалось применить действие {action} к {username} за {protocol}")
 

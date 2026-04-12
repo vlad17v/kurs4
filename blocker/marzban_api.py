@@ -1,4 +1,5 @@
 import requests
+import time
 from typing import Optional
 from typing import Dict
 
@@ -54,3 +55,80 @@ class MarzbanAPI:
 
         return True
 
+    def remove_user(self, username: str) -> bool:
+        user = self.get_user(username)
+
+        if not user:
+            return False
+
+        response = requests.delete(
+            f"{self.base_url}/user/{username}",
+            headers=self.headers
+        )
+        if response.status_code != 200:
+            return False
+
+        return True
+
+    def suspend_user(self, username: str, expire: int = 0) -> bool:
+        user = self.get_user(username)
+
+        if not user:
+            return False
+
+        payload = {
+            "expire": int(time.time()) + expire
+        }
+
+        response = requests.put(
+            f"{self.base_url}/user/{username}",
+            headers=self.headers,
+            json=payload
+        )
+
+        if response.status_code != 200:
+            return False
+
+        return True
+
+    def throttle_user(self, username: str, data_limit: int = 0) -> bool:
+        user = self.get_user(username)
+
+        if not user:
+            return False
+
+        payload = {
+            "data_limit": data_limit
+        }
+
+        response = requests.put(
+            f"{self.base_url}/user/{username}",
+            headers=self.headers,
+            json=payload
+        )
+
+        if response.status_code != 200:
+            return False
+
+        return True
+
+    def disable_user(self, username: str) -> bool:
+        user = self.get_user(username)
+
+        if not user:
+            return False
+
+        payload = {
+            "status": "disabled"
+        }
+
+        response = requests.put(
+            f"{self.base_url}/user/{username}",
+            headers=self.headers,
+            json=payload
+        )
+
+        if response.status_code != 200:
+            return False
+
+        return True
