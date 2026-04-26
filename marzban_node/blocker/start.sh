@@ -14,7 +14,6 @@ if [ -n "$MARZBAN_API_URL" ]; then
         fi
         sleep 2
     done
-    uvicorn webhook_handler:app --host 127.0.0.1 --port 9000 &
     exec python3 -m main
 fi
 
