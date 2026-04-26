@@ -34,38 +34,31 @@ services:
     depends_on:
       - marzban_panel
 
-  ndpi_monitor:
-    build: ./ndpi
-    image: ndpi-monitor:latest
-    container_name: ndpi_monitor
+  webhook:
+    build: ./webhook
+    image: webhook:latest
+    container_name: webhook
     restart: always
     network_mode: host
-    cap_add:
-      - NET_ADMIN
-      - SYS_PTRACE
-      - NET_RAW
     volumes:
-      - ./ndpi_logs:/logs:rw
+      - ./webhook_data:/data:rw
     environment:
       - TZ=Europe/Moscow
     depends_on:
       - marzban_panel
 
-  blocker:
-    build: ./blocker
-    image: blocker:latest
-    container_name: blocker
+  haproxy:
+    image: haproxy:latest
+    container_name: haproxy
     restart: always
     network_mode: host
+    user: root
     cap_add:
       - NET_ADMIN
     volumes:
-      - ./ndpi_logs:/ndpi_logs:ro
-      - ./marzban/log:/marzban_logs:ro
-      - ./blocker_data:/data:rw
+      - ./haproxy/haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro
+      - ./haproxy/site.pem:/etc/ssl/certs/site.pem:ro
     environment:
       - TZ=Europe/Moscow
     depends_on:
-      - ndpi_monitor
       - marzban_panel
-

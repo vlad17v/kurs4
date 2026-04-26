@@ -1,0 +1,7 @@
+python-dotenv
+requests
+fastapi
+uvicorn
+jinja2
+pydantic
+email-validator

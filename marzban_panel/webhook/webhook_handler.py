@@ -19,7 +19,7 @@ logging.basicConfig(
     level=logging.INFO,
     format='%(asctime)s - %(levelname)s - %(message)s',
     handlers=[
-        logging.FileHandler(Config.blocker_logs),
+        logging.FileHandler(Config.webhook_logs),
         logging.StreamHandler()
     ]
 )

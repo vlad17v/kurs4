@@ -7,7 +7,7 @@ from detection_manager import DetectionTargetManager
 
 
 LOG_PATTERN = re.compile(
-        r'(?P<date>\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2})\s+'
+        r'(?P<date>\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2}\.\d+)\s+'
         r'from\s+(?P<src_ip>\S+):(?P<src_port>\d+)\s+'
         r'accepted\s+(?P<protocol>\S+):'
         r'(?P<dest_domain>\S+):(?P<dest_port>\d+)\s+'

@@ -44,16 +44,7 @@
       "protocol": "vless",
       "settings": {
         "clients": [],
-        "decryption": "none",
-        "fallbacks": [
-          {
-            "dest": 8001
-          },
-          {
-            "alpn": "h2",
-            "dest": 8002
-          }
-        ]
+        "decryption": "none"
       },
       "streamSettings": {
         "network": "tcp",
@@ -72,6 +63,9 @@
             }
           ],
           "minVersion": "1.2"
+        },
+        "sockopt": {
+          "acceptProxyProtocol": true
         }
       },
       "sniffing": {
@@ -101,13 +95,17 @@
           "xver": 0,
           "fingerprint": "chrome",
           "serverNames": [
-            "<fake_domain>"
+            "<fake_domain>",
+            ""
           ],
           "privateKey": "<key>",
           "shortIds": [
             "<id>"
           ],
           "SpiderX": "/"
+        },
+        "sockopt": {
+          "acceptProxyProtocol": true
         }
       },
       "sniffing": {
